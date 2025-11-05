@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Markets{% endblock %}
+{% block content %}
+<h1>Markets</h1>
+<form method="get">
+    <label>Select User:</label>
+    <select name="user" onchange="this.form.submit()">
+        {% for u in users %}
+            <option value="{{ u }}" {% if u == user.name %}selected{% endif %}>{{ u }}</option>
+        {% endfor %}
+    </select>
+</form>
+<p>Balance: ${{ user.balance }}</p>
+<table class="table">
+<tr><th>Market</th><th>Status</th><th>Prices</th><th>Action</th></tr>
+{% for m in markets %}
+<tr>
+    <td>{{ m.title }}</td>
+    <td>{{ m.status }}</td>
+    <td>
+        {% for o, p in zip(m.outcomes, m.prices) %}
+            {{ o }}: {{ '%.2f'|format(p*100) }}%
+        {% endfor %}
+    </td>
+    <td><a href="/market/{{ m.id }}?user={{ user.name }}">View</a></td>
+</tr>
+{% endfor %}
+</table>
+{% if user.name == 'admin' %}
+<a href="/admin?user=admin">Admin Dashboard</a>
+{% endif %}
+{% endblock %}

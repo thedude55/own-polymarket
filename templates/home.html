@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Polymarket Clone{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>Prediction Markets</h1>
+        <p class="text-muted">Trade on future events using the Logarithmic Market Scoring Rule (LMSR)</p>
+        {% if current_user and user_balance is not none %}
+            <p><strong>Balance:</strong> ${{ "%.2f"|format(user_balance) }}</p>
+        {% else %}
+            <p class="text-info">Select a user from the dropdown above to start trading</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if not current_user %}
+<div class="alert alert-info">
+    Select a user from the dropdown in the navigation bar to start trading. Use <code>user1</code> through <code>user10</code> (each has $10), or <code>admin</code> (has $100 and can manage markets).
+</div>
+{% endif %}
+
+<h2 class="mt-4">Open Markets</h2>
+{% if open_markets %}
+    <div class="row">
+        {% for market in open_markets %}
+        <div class="col-md-6 mb-3">
+            <div class="card market-card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ market.title }}</h5>
+                    <p class="card-text text-muted">{{ market.description }}</p>
+                    <div class="mb-2">
+                        {% for outcome in market.outcomes %}
+                        <span class="badge bg-primary outcome-badge">
+                            {{ outcome }}: {{ "%.1f"|format(market.probabilities[loop.index0]) }}%
+                        </span>
+                        {% endfor %}
+                    </div>
+                    <a href="/market/{{ market.id }}{% if current_user %}?user={{ current_user }}{% endif %}" class="btn btn-primary btn-sm">View Market</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No open markets available.</p>
+{% endif %}
+
+<h2 class="mt-4">Resolved Markets</h2>
+{% if resolved_markets %}
+    <div class="row">
+        {% for market in resolved_markets %}
+        <div class="col-md-6 mb-3">
+            <div class="card market-card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ market.title }}</h5>
+                    <p class="card-text text-muted">{{ market.description }}</p>
+                    <div class="mb-2">
+                        {% for outcome in market.outcomes %}
+                        <span class="badge {% if loop.index0 == market.resolved_outcome %}bg-success{% else %}bg-secondary{% endif %} outcome-badge">
+                            {{ outcome }}{% if loop.index0 == market.resolved_outcome %} ✓{% endif %}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    <span class="badge bg-info">Resolved</span>
+                    <a href="/market/{{ market.id }}{% if current_user %}?user={{ current_user }}{% endif %}" class="btn btn-secondary btn-sm">View Market</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No resolved markets yet.</p>
+{% endif %}
+
+<!-- How it works modal -->
+<div class="modal fade" id="howItWorksModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">How It Works</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>LMSR (Logarithmic Market Scoring Rule)</h6>
+                <p>This market uses the Logarithmic Market Scoring Rule to automatically set prices based on supply and demand.</p>
+                <ul>
+                    <li><strong>Cost Function:</strong> C(q) = b × log(Σ exp(q_j / b)) where b = 100</li>
+                    <li><strong>Prices:</strong> Automatically calculated from current market positions</li>
+                    <li><strong>Shares:</strong> When you buy, you pay a cost that increases with the number of shares you're buying</li>
+                    <li><strong>Resolution:</strong> Winning shares pay $1 each, losers pay $0</li>
+                </ul>
+                <p class="text-muted"><small><strong>Note:</strong> This is a demo using fake money. All data is stored in memory and resets when the app restarts.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#howItWorksModal">
+        How It Works
+    </button>
+</div>
+{% endblock %}
+

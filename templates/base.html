@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Polymarket Clone{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .market-card {
+            margin-bottom: 1rem;
+            transition: transform 0.2s;
+        }
+        .market-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .outcome-badge {
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            margin: 0.25rem;
+        }
+        .probability-display {
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .user-selector {
+            max-width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">Polymarket Clone</a>
+            <div class="navbar-nav ms-auto d-flex align-items-center">
+                <form method="POST" action="/select-user" class="d-flex align-items-center me-3">
+                    <select name="user" class="form-select form-select-sm user-selector" onchange="this.form.submit()">
+                        <option value="">Select User...</option>
+                        {% for u in users %}
+                        <option value="{{ u }}" {% if current_user == u %}selected{% endif %}>{{ u }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% if current_user %}
+                    <span class="navbar-text me-3">User: <strong>{{ current_user }}</strong></span>
+                    {% if current_user == "admin" %}
+                        <a class="nav-link" href="/admin?user=admin">Admin</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+        {% block content %}{% endblock %}
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

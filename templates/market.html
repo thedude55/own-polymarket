@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ market.title }} - Polymarket Clone{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <a href="/{% if current_user %}?user={{ current_user }}{% endif %}" class="btn btn-secondary btn-sm mb-3">← Back to Markets</a>
+        <h1>{{ market.title }}</h1>
+        <p class="text-muted">{{ market.description }}</p>
+        <span class="badge {% if market.status == 'open' %}bg-success{% elif market.status == 'resolved' %}bg-info{% else %}bg-secondary{% endif %}">
+            {{ market.status|title }}
+        </span>
+        {% if market.status == "resolved" and market.resolved_outcome is not none %}
+            <span class="badge bg-success ms-2">Resolved: {{ market.outcomes[market.resolved_outcome] }}</span>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user and user_balance is not none %}
+    <div class="alert alert-info">
+        <strong>Your Balance:</strong> ${{ "%.2f"|format(user_balance) }}
+    </div>
+{% elif not current_user %}
+    <div class="alert alert-warning">
+        Select a user from the navigation bar to trade on this market.
+    </div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-8">
+        <h3>Outcomes & Current Prices</h3>
+        <div class="list-group mb-4">
+            {% for outcome in market.outcomes %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1">{{ outcome }}</h5>
+                        <p class="mb-0 text-muted">Probability: <span class="probability-display">{{ "%.2f"|format(probabilities[loop.index0]) }}%</span></p>
+                        <p class="mb-0 text-muted">Price: <span class="probability-display">${{ "%.4f"|format(prices[loop.index0]) }}</span></p>
+                    </div>
+                    {% if market.status == "resolved" and loop.index0 == market.resolved_outcome %}
+                        <span class="badge bg-success fs-6">Winner ✓</span>
+                    {% endif %}
+                </div>
+                {% if current_user and user_positions.get(outcome, 0) > 0 %}
+                    <p class="mb-0 mt-2"><strong>Your position:</strong> {{ "%.4f"|format(user_positions[outcome]) }} shares</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if market.status == "open" and current_user %}
+        <h3>Trade</h3>
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Buy Shares</h5>
+                <form method="POST" action="/market/{{ market.id }}/buy">
+                    <input type="hidden" name="current_user" value="{{ current_user }}">
+                    <div class="mb-3">
+                        <label class="form-label">Outcome</label>
+                        <select name="outcome_index" class="form-select" required>
+                            {% for outcome in market.outcomes %}
+                            <option value="{{ loop.index0 }}">{{ outcome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Dollar Amount to Invest</label>
+                        <input type="number" name="dollar_amount" class="form-control" step="0.01" min="0.01" required>
+                        <small class="form-text text-muted">You'll receive shares based on current market prices</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Buy Shares</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-body">
+                <h5 class="card-title">Sell Shares</h5>
+                <form method="POST" action="/market/{{ market.id }}/sell">
+                    <input type="hidden" name="current_user" value="{{ current_user }}">
+                    <div class="mb-3">
+                        <label class="form-label">Outcome</label>
+                        <select name="outcome_index" class="form-select" required>
+                            {% for outcome in market.outcomes %}
+                            <option value="{{ loop.index0 }}">{{ outcome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Shares to Sell</label>
+                        <input type="number" name="shares_to_sell" class="form-control" step="0.0001" min="0.0001" required>
+                        <small class="form-text text-muted">You'll receive cash based on current market prices</small>
+                    </div>
+                    <button type="submit" class="btn btn-warning">Sell Shares</button>
+                </form>
+            </div>
+        </div>
+        {% elif market.status == "open" %}
+        <div class="alert alert-warning">
+            Select a user from the navigation bar to trade on this market.
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Your Positions</h5>
+                {% if current_user %}
+                    {% if user_positions %}
+                        {% set found_position = [] %}
+                        <ul class="list-group list-group-flush">
+                            {% for outcome, shares in user_positions.items() %}
+                            {% if shares > 0 %}
+                                {% if found_position.append(1) %}{% endif %}
+                                <li class="list-group-item">
+                                    <strong>{{ outcome }}</strong><br>
+                                    <span>{{ "%.4f"|format(shares) }} shares</span>
+                                </li>
+                            {% endif %}
+                            {% endfor %}
+                        </ul>
+                        {% if not found_position %}
+                            <p class="text-muted">No positions yet</p>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted">No positions yet</p>
+                    {% endif %}
+                {% else %}
+                    <p class="text-muted">Select a user to see positions</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
